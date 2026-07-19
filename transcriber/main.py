@@ -15,6 +15,26 @@ import time
 from . import config as config_mod
 from .notify import notify
 
+IS_WINDOWS = sys.platform == "win32"
+
+
+def _backend():
+    """Platform module exposing Recorder, HotkeyListener, Injector,
+    detect_keys."""
+    if IS_WINDOWS:
+        from . import win as mod
+    else:
+        import types
+
+        from . import audio, hotkey, inject
+        mod = types.SimpleNamespace(
+            Recorder=audio.Recorder,
+            HotkeyListener=hotkey.HotkeyListener,
+            Injector=inject.Injector,
+            detect_keys=hotkey.detect_keys,
+        )
+    return mod
+
 
 class App:
     # states
@@ -28,9 +48,9 @@ class App:
         self.pressed_at = 0.0
         self.lock = threading.Lock()
 
-        from .audio import Recorder
         from .engine import Engine
-        from .inject import Injector
+        backend = _backend()
+        Recorder, Injector = backend.Recorder, backend.Injector
 
         print("Loading model (first run downloads it) ...", flush=True)
         self.engine = Engine(
@@ -126,7 +146,7 @@ class App:
             wav.unlink(missing_ok=True)
 
     def run(self):
-        from .hotkey import HotkeyListener
+        HotkeyListener = _backend().HotkeyListener
         key = self.cfg.get("hotkey", "key")
         listener = HotkeyListener(key, self.on_press, self.on_release,
                                   self.on_other_key)
@@ -158,8 +178,7 @@ def main(argv=None):
     config_mod.write_default()
 
     if args.cmd == "detect-key":
-        from .hotkey import detect_keys
-        detect_keys(args.seconds)
+        _backend().detect_keys(args.seconds)
     elif args.cmd == "test":
         from .engine import Engine
         eng = Engine(cfg.get("engine", "model"), cfg.get("engine", "device"),
@@ -169,7 +188,7 @@ def main(argv=None):
         print(f"device={eng.device}  time={time.monotonic() - t0:.2f}s")
         print(text)
     elif args.cmd == "type-test":
-        from .inject import Injector
+        Injector = _backend().Injector
         inj = Injector(type_delay_ms=cfg.get("inject", "type_delay_ms"),
                        paste_combo=cfg.get("inject", "paste_combo"))
         print("Focus the target window — typing in 3s ...")

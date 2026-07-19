@@ -9,7 +9,9 @@ description = "System-wide voice-to-text: hold Fn, speak, release — text is ty
 requires-python = ">=3.10"
 dependencies = [
     "faster-whisper>=1.0",
-    "evdev>=1.6",
+    "evdev>=1.6; sys_platform == 'linux'",
+    "pynput>=1.7; sys_platform == 'win32'",
+    "sounddevice>=0.4; sys_platform == 'win32'",
 ]
 
 [project.scripts]

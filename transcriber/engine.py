@@ -9,6 +9,19 @@ import sys
 def _preload_cuda_libs():
     """ctranslate2 dlopens cuBLAS/cuDNN. The pip-installed nvidia-* packages
     aren't on the default loader path, so preload them with RTLD_GLOBAL."""
+    if sys.platform == "win32":
+        site = os.path.join(sys.prefix, "Lib", "site-packages")
+        for sub in ("cublas", "cudnn"):
+            bindir = os.path.join(site, "nvidia", sub, "bin")
+            if os.path.isdir(bindir):
+                os.add_dll_directory(bindir)
+                for _ in range(2):  # two passes to dodge dependency order
+                    for dll in sorted(glob.glob(os.path.join(bindir, "*.dll"))):
+                        try:
+                            ctypes.CDLL(dll)
+                        except OSError:
+                            pass
+        return
     site = os.path.join(sys.prefix, "lib", f"python{sys.version_info.major}."
                         f"{sys.version_info.minor}", "site-packages")
     patterns = [
