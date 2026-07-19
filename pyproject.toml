@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fn-transcriber"
+version = "0.1.0"
+description = "System-wide voice-to-text: hold Fn, speak, release — text is typed into the focused app"
+requires-python = ">=3.10"
+dependencies = [
+    "faster-whisper>=1.0",
+    "evdev>=1.6",
+]
+
+[project.scripts]
+fn-transcriber = "transcriber.main:main"
+
+[tool.setuptools.packages.find]
+include = ["transcriber*"]
