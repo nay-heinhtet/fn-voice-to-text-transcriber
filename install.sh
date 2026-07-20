@@ -6,12 +6,20 @@ cd "$(dirname "$0")"
 PY=python3.12
 command -v $PY >/dev/null || PY=python3
 
-if [ ! -d .venv ]; then
-    $PY -m venv .venv
+# Venvs need symlinks; on exFAT/NTFS mounts fall back to ~/.local/venvs.
+VENV="${VENV_DIR:-$PWD/.venv}"
+if [ ! -d "$VENV" ]; then
+    if ln -s . .symlink-test 2>/dev/null; then
+        rm -f .symlink-test
+    else
+        VENV="$HOME/.local/venvs/fn-transcriber"
+        echo "Filesystem here can't hold a venv; using $VENV"
+    fi
+    $PY -m venv "$VENV"
 fi
-.venv/bin/pip install --upgrade pip -q
-.venv/bin/pip install -q faster-whisper evdev nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"
-.venv/bin/pip install -q -e .
+"$VENV/bin/pip" install --upgrade pip -q
+"$VENV/bin/pip" install -q faster-whisper evdev nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"
+"$VENV/bin/pip" install -q -e .
 
 # Permissions sanity checks
 if ! groups | grep -qw input; then
@@ -26,11 +34,12 @@ fi
 
 if [ "${1:-}" = "--service" ]; then
     mkdir -p ~/.config/systemd/user
-    cp systemd/fn-transcriber.service ~/.config/systemd/user/
+    sed "s|^ExecStart=.*|ExecStart=$VENV/bin/fn-transcriber run|" \
+        systemd/fn-transcriber.service > ~/.config/systemd/user/fn-transcriber.service
     systemctl --user daemon-reload
     systemctl --user enable --now fn-transcriber.service
     echo "Service enabled. Logs: journalctl --user -u fn-transcriber -f"
 else
-    echo "Done. Run:  .venv/bin/fn-transcriber"
+    echo "Done. Run:  $VENV/bin/fn-transcriber"
     echo "Autostart:  ./install.sh --service"
 fi

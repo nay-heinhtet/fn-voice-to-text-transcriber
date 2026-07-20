@@ -3,7 +3,8 @@ Description=Fn voice-to-text transcriber
 After=graphical-session.target pipewire.service
 
 [Service]
-ExecStart=%h/Documents/projects/fn-voice-to-text-transcriber/.venv/bin/fn-transcriber run
+# install.sh --service rewrites this line with the real venv path
+ExecStart=/path/to/.venv/bin/fn-transcriber run
 Restart=on-failure
 RestartSec=3
 
