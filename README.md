@@ -33,6 +33,7 @@ Then set it in `~/.config/fn-transcriber/config.toml`:
 ```toml
 [hotkey]
 key = "KEY_RIGHTCTRL"   # or KEY_FN if your laptop exposes it, KEY_CAPSLOCK, ...
+# several keys: key = ["KEY_FN", "KEY_RIGHTCTRL"]  (any of them triggers)
 ```
 
 ## Use

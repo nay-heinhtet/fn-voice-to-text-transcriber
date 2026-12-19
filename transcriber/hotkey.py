@@ -41,11 +41,15 @@ class HotkeyListener:
 
     RESCAN_SECONDS = 5.0
 
-    def __init__(self, key_name: str, on_press, on_release, on_other_key=None):
-        if key_name not in ecodes.ecodes:
-            raise ValueError(f"Unknown key name: {key_name}")
-        self.keycode = ecodes.ecodes[key_name]
-        self.key_name = key_name
+    def __init__(self, key_names, on_press, on_release, on_other_key=None):
+        if isinstance(key_names, str):
+            key_names = [key_names]
+        for name in key_names:
+            if name not in ecodes.ecodes:
+                raise ValueError(f"Unknown key name: {name}")
+        self.keycodes = {ecodes.ecodes[n] for n in key_names}
+        self.key_name = " / ".join(key_names)
+        self._held: set[int] = set()  # trigger keys currently down
         self.on_press = on_press
         self.on_release = on_release
         self.on_other_key = on_other_key
@@ -68,7 +72,7 @@ class HotkeyListener:
                 continue
             caps = dev.capabilities()
             keys = caps.get(ecodes.EV_KEY, [])
-            if self.keycode in keys:
+            if self.keycodes & set(keys):
                 self._has_hotkey_device = True
             if keys and dev.name != VIRTUAL_KBD_NAME:
                 self._devices[path] = dev
@@ -105,11 +109,16 @@ class HotkeyListener:
     def _handle(self, event):
         if event.type != ecodes.EV_KEY:
             return
-        if event.code == self.keycode:
+        if event.code in self.keycodes:
+            # Several trigger keys: start on the first down, stop on the last up.
             if event.value == 1:
-                self.on_press()
-            elif event.value == 0:
-                self.on_release()
+                if not self._held:
+                    self.on_press()
+                self._held.add(event.code)
+            elif event.value == 0 and event.code in self._held:
+                self._held.discard(event.code)
+                if not self._held:
+                    self.on_release()
             # value == 2 (autorepeat) ignored
         elif (self.on_other_key and event.value in (1, 2)
               and _is_combo_key(event.code)):

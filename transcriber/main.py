@@ -36,6 +36,16 @@ def _backend():
     return mod
 
 
+def _key_names(cfg) -> list[str]:
+    """[hotkey] key may be one name or a list of names; any of them triggers."""
+    key = cfg.get("hotkey", "key")
+    return [key] if isinstance(key, str) else list(key)
+
+
+def _key_label(cfg) -> str:
+    return " or ".join(_key_names(cfg))
+
+
 class App:
     # states
     IDLE, HELD, LATCHED, DRAIN, COMBO = range(5)
@@ -65,7 +75,7 @@ class App:
             paste_combo=cfg.get("inject", "paste_combo"),
         )
         self._notify("Ready", f"model on {self.engine.device} — "
-                     f"hold {cfg.get('hotkey', 'key')} and speak")
+                     f"hold {_key_label(cfg)} and speak")
 
     def _notify(self, summary, body="", ms=2000):
         if self.use_notify:
@@ -147,8 +157,8 @@ class App:
 
     def run(self):
         HotkeyListener = _backend().HotkeyListener
-        key = self.cfg.get("hotkey", "key")
-        listener = HotkeyListener(key, self.on_press, self.on_release,
+        key = _key_label(self.cfg)
+        listener = HotkeyListener(_key_names(self.cfg), self.on_press, self.on_release,
                                   self.on_other_key)
         print(f"Listening for {key}. Hold to talk, tap to toggle. "
               "Ctrl+C to quit.", flush=True)

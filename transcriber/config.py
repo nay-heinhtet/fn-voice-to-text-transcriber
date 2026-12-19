@@ -10,6 +10,7 @@ DEFAULT_TOML = """\
 [hotkey]
 # evdev key name. Run `fn-transcriber detect-key` and press your key to find it.
 # Common values: KEY_FN, KEY_RIGHTCTRL, KEY_CAPSLOCK, KEY_F13
+# Use a list to accept several keys: key = ["KEY_FN", "KEY_RIGHTCTRL"]
 key = "KEY_FN"
 # A release within this many ms counts as a tap: recording latches on until the
 # next tap. Held longer = push-to-talk (release stops recording).

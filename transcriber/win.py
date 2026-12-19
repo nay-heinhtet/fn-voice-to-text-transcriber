@@ -111,27 +111,32 @@ class Recorder:
 
 
 class HotkeyListener:
-    def __init__(self, key_name: str, on_press, on_release, on_other_key=None):
-        self.key = resolve_key(key_name)
-        self.key_name = key_name
+    def __init__(self, key_names, on_press, on_release, on_other_key=None):
+        if isinstance(key_names, str):
+            key_names = [key_names]
+        self.keys = {resolve_key(n) for n in key_names}
+        self.key_name = " / ".join(key_names)
         self.on_press = on_press
         self.on_release = on_release
         self.on_other_key = on_other_key
-        self._held = False  # Windows autorepeats key-down; debounce it
+        self._held: set = set()  # trigger keys down (Windows autorepeats key-down)
         self._stop_evt = threading.Event()
 
     def _press(self, key):
-        if key == self.key:
-            if not self._held:
-                self._held = True
-                self.on_press()
+        if key in self.keys:
+            if key not in self._held:
+                first = not self._held
+                self._held.add(key)
+                if first:
+                    self.on_press()
         elif self.on_other_key:
             self.on_other_key(key)
 
     def _release(self, key):
-        if key == self.key:
-            self._held = False
-            self.on_release()
+        if key in self.keys and key in self._held:
+            self._held.discard(key)
+            if not self._held:
+                self.on_release()
 
     def _click(self, x, y, button, pressed):
         if pressed and self.on_other_key:
